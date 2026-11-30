@@ -9,7 +9,7 @@ import WhatsAppLink from './WhatsAppLink.jsx';
 import Price from './Price.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { withoutSizeSpec } from '../lib/productSpecs.js';
-import { stockBadge } from '../lib/catalogue.js';
+import { canBuy, stockBadge } from '../lib/catalogue.js';
 import { featuresFor } from '../data/productFeatures.js';
 
 const ROUND_BTN =
@@ -19,8 +19,8 @@ const LABEL = 'text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-tex
 /**
  * Quick specifications, on a plain white card: the photo (with ‹ › and thumbnails once a product has more
  * than one) beside the collection, name, description, the collection's points, the price, and Add to Cart
- * (disabled when out of stock; "Find in Store" for a store exclusive) / Full Details / a question on WhatsApp. The name is in the details, so the
- * header only says what this is.
+ * ("Find in Store" for a product that can't be bought online: a store exclusive, or one out of stock) / Full
+ * Details / a question on WhatsApp. The name is in the details, so the header only says what this is.
  */
 const QuickViewModal = ({ product, onClose }) => {
   const { addToCart } = useCart();
@@ -96,6 +96,9 @@ const QuickViewModal = ({ product, onClose }) => {
             {product.storeOnly && (
               <p className="text-[0.85rem] font-semibold text-gold-300">Exclusive to our stores: available in the showrooms, not online.</p>
             )}
+            {!canBuy(product) && !product.storeOnly && (
+              <p className="text-[0.85rem] font-semibold text-gold-300">Available in our stores, not online right now.</p>
+            )}
             <p className="text-[0.92rem] leading-[1.7] text-text-secondary">{product.description}</p>
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -132,21 +135,20 @@ const QuickViewModal = ({ product, onClose }) => {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {product.storeOnly ? (
+              {!canBuy(product) ? (
                 <Button to="/showrooms" onClick={onClose}>
                   <MapPin size={17} strokeWidth={2} />
                   Find in Store
                 </Button>
               ) : (
                 <Button
-                  disabled={!product.inStock}
                   onClick={() => {
                     addToCart(product);
                     onClose();
                   }}
                 >
                   <ShoppingBag size={17} strokeWidth={2} />
-                  {product.inStock ? 'Add to Cart' : 'Out of Stock'}
+                  Add to Cart
                 </Button>
               )}
               <Link

@@ -6,7 +6,7 @@ import { useWishlist } from '../context/WishlistContext.jsx';
 import { useSanta } from '../context/SantaContext.jsx';
 import { useInView } from '../hooks/useInView.js';
 import Price from './Price.jsx';
-import { canBuy } from '../lib/catalogue.js';
+import { canBuy, stockBadge } from '../lib/catalogue.js';
 
 // Round icon button over the photo (wishlist): white discs that read on any photo.
 const ACTION_CIRCLE =
@@ -14,8 +14,9 @@ const ACTION_CIRCLE =
 
 /**
  * Product card: a cream card topped by a full-width square photo, a stock badge, the category in gold,
- * the name, the price and one full-width "Add to Cart" (a disabled "Out of Stock" when it is). A store
- * exclusive has a gold "Store Exclusive" badge and "Find in Store" (to the stores page) instead.
+ * the name, the price and one full-width "Add to Cart". A product that can't be bought online has
+ * "Find in Store" (to the stores page) instead: a store exclusive with a gold "Store Exclusive" badge, one out
+ * of stock with "Available in Store" (and no price).
  * The photo and the name open the product page.
  */
 const ProductCard = ({ product, onQuickView }) => {
@@ -81,11 +82,12 @@ const ProductCard = ({ product, onQuickView }) => {
       </Link>
 
       <span
-        className={`absolute top-2.5 left-2.5 rounded-md px-1.5 py-0.5 text-[0.6rem] font-semibold tracking-[0.02em] shadow-[0_2px_6px_--alpha(var(--color-shadow)/20%)] sm:text-[0.64rem] ${
-          product.storeOnly ? 'bg-gold-400 text-ink' : product.inStock ? 'bg-forest text-white' : 'bg-ruby-500 text-white'
+        // Never under the wishlist heart: on the narrowest phones a long badge wraps instead.
+        className={`absolute top-2.5 left-2.5 max-w-[calc(100%-3.5rem)] rounded-md px-1.5 py-0.5 text-[0.6rem] leading-tight font-semibold tracking-[0.02em] shadow-[0_2px_6px_--alpha(var(--color-shadow)/20%)] sm:text-[0.64rem] ${
+          product.storeOnly ? 'bg-gold-400 text-ink' : 'bg-forest text-white'
         }`}
       >
-        {product.storeOnly ? 'Store Exclusive' : product.inStock ? 'In Stock' : 'Out of Stock'}
+        {stockBadge(product).label}
       </span>
 
       <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
@@ -117,10 +119,10 @@ const ProductCard = ({ product, onQuickView }) => {
 
         <Price product={product} tone="cream" size="sm" className="mb-2" />
 
-        {product.storeOnly ? (
+        {!canBuy(product) ? (
           <Link
             to="/showrooms"
-            title="Sold only in our stores"
+            title={product.storeOnly ? 'Sold only in our stores' : 'Available in our stores'}
             className="mt-auto inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-forest px-2 py-1 text-[0.74rem] font-semibold text-forest no-underline transition-colors duration-200 hover:bg-forest hover:text-cream-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 sm:text-[0.76rem]"
           >
             Find in Store
@@ -131,18 +133,11 @@ const ProductCard = ({ product, onQuickView }) => {
           ref={addBtnRef}
           type="button"
           onClick={handleAdd}
-          disabled={!product.inStock}
-          title={product.inStock ? 'Add to cart' : 'Out of stock'}
-          className="mt-auto inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-forest px-2 py-1 text-[0.74rem] font-semibold text-cream-50 transition-colors duration-200 hover:bg-forest-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 disabled:cursor-not-allowed disabled:bg-cream-200 disabled:text-ink-soft sm:text-[0.76rem]"
+          title="Add to cart"
+          className="mt-auto inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-forest px-2 py-1 text-[0.74rem] font-semibold text-cream-50 transition-colors duration-200 hover:bg-forest-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 sm:text-[0.76rem]"
         >
-          {product.inStock ? (
-            <>
-              Add to Cart
-              <ShoppingCart size={13} strokeWidth={2} aria-hidden="true" />
-            </>
-          ) : (
-            'Out of Stock'
-          )}
+          Add to Cart
+          <ShoppingCart size={13} strokeWidth={2} aria-hidden="true" />
         </button>
         )}
       </div>

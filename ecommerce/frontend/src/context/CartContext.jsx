@@ -58,7 +58,7 @@ export const CartProvider = ({ children }) => {
       return false;
     }
     if (!product.inStock) {
-      showToast(`"${product.name}" is out of stock`);
+      showToast(`"${product.name}" is available in our stores, not online right now`);
       return false;
     }
     if (!isAuthenticated && onNeedLogin?.()) return false;

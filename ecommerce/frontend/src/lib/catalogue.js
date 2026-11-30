@@ -15,13 +15,17 @@ export const canBuy = (product) => Boolean(product?.inStock && !product.storeOnl
  *  keeps its price, or "Price in store"). */
 export const showsPrice = (product) => Boolean(product?.inStock || product?.storeOnly);
 
-/** The product's badge: "Store Exclusive", "In Stock" or "Out of Stock", with its Badge variant. */
+/**
+ * The product's badge, with its Badge variant: "Store Exclusive", "In Stock", or "Available in Store" for one out
+ * of stock online. The website is view only for now (every product out of stock), and the stores sell them, so
+ * the shop never says "Out of Stock" to customers; the admin still does.
+ */
 export const stockBadge = (product) =>
   product.storeOnly
     ? { label: 'Store Exclusive', variant: 'gold' }
     : product.inStock
       ? { label: 'In Stock', variant: 'emerald' }
-      : { label: 'Out of Stock', variant: 'ruby' };
+      : { label: 'Available in Store', variant: 'emerald' };
 
 /** The products of one category, in catalogue order (all of them when `limit` is left out). */
 export const productsIn = (products, category, limit) => {

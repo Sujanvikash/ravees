@@ -39,7 +39,7 @@ const UnavailableItems = ({ onNavigate, className = '' }) => {
               )}
               <span className="text-text-muted">
                 {' '}
-                × {quantity} · {!product ? 'No longer available' : product.storeOnly ? 'Sold only in our stores' : 'Out of stock'}
+                × {quantity} · {!product ? 'No longer available' : product.storeOnly ? 'Sold only in our stores' : 'Available in our stores'}
               </span>
             </div>
             <IconButton

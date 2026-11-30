@@ -31,10 +31,11 @@ const THUMBS = 5; // thumbnails shown beside the photo; the column scrolls with 
 const THUMB_ARROW =
   'hidden size-8 cursor-pointer items-center justify-center rounded-full border border-gold-400/25 bg-surface/80 text-gold-300 hover:border-gold-400 lg:flex';
 
-// Promises that hold for every product, shown as tiles along the bottom.
+// Promises, shown as tiles along the bottom. The `online` ones (delivery, payment) only hold for a product that
+// can be bought online, so a store exclusive or one out of stock leaves them out.
 const PROMISES = [
-  { Icon: Truck, title: 'Pan India Delivery', body: 'To your door, usually in 5–7 business days' },
-  { Icon: ShieldCheck, title: 'Secure Payments', body: 'UPI, cards and net banking, by Razorpay' },
+  { Icon: Truck, title: 'Pan India Delivery', body: 'To your door, usually in 5–7 business days', online: true },
+  { Icon: ShieldCheck, title: 'Secure Payments', body: 'UPI, cards and net banking, by Razorpay', online: true },
   { Icon: Headphones, title: 'Expert Support', body: `Call ${PHONE_DISPLAY}, ${ORDER_HOURS}` },
   { Icon: Gift, title: 'Bulk & Project Orders', body: 'Single pieces or many, for homes, venues and businesses' },
 ];
@@ -47,13 +48,13 @@ const OUTLINE =
 const specRows = (product) =>
   [
     ['Collection', product.categoryLabel],
-    ['Availability', product.storeOnly ? 'Only in our stores' : product.inStock ? 'In stock' : 'Out of stock'],
+    ['Availability', product.storeOnly ? 'Only in our stores' : product.inStock ? 'In stock' : 'In our stores'],
     product.sizes.length > 0 && ['Sizes available', product.sizes.join(', ')],
     ...withoutSizeSpec(product).map((spec) => [spec.label, spec.value]),
     ['Quality', 'European standard'],
     ['Safety', 'European safety certified'],
-    ['Delivery', product.storeOnly ? 'Buy and take home from our stores' : 'Pan-India, white-glove'],
-    !product.storeOnly && [
+    ['Delivery', canBuy(product) ? 'Pan-India, white-glove' : 'Buy and take home from our stores'],
+    canBuy(product) && [
       'Returns',
       <Link key="returns" to="/refund-policy" className="text-gold-300 underline-offset-4 hover:underline">
         No returns or refunds
@@ -66,8 +67,9 @@ const specRows = (product) =>
 /**
  * Product page: the photo (with a thumbnail column once a product has more than one) beside the details —
  * collection, name, description, four collection points, the price (with the MRP struck through), add to cart
- * (a disabled "Out of Stock" when it is) / a question on WhatsApp / save, and the specifications — then four
- * promise tiles and more from the same collection, on the plain ivory page.
+ * ("Find in Store" when it can't be bought online: a store exclusive, or one out of stock, which shows no price)
+ * / a question on WhatsApp / save, and the specifications — then the promise tiles and more from the same
+ * collection, on the plain ivory page.
  */
 const ProductDetail = () => {
   const { slug } = useParams();
@@ -99,6 +101,7 @@ const ProductDetail = () => {
   const rows = specRows(product);
   const half = Math.ceil(rows.length / 2);
   const badge = stockBadge(product);
+  const promises = PROMISES.filter((p) => !p.online || canBuy(product));
 
   return (
     <section className="relative isolate z-20 overflow-hidden bg-bg-primary pt-4 pb-10 md:pt-6 md:pb-14">
@@ -187,7 +190,7 @@ const ProductDetail = () => {
               ))}
             </div>
 
-            {showsPrice(product) && (
+            {showsPrice(product) ? (
               <div className="flex flex-col gap-1.5">
                 <Price product={product} size="lg" />
                 <span className="text-[0.76rem] text-text-muted">
@@ -196,6 +199,8 @@ const ProductDetail = () => {
                     : 'Inclusive of GST · pay securely online'}
                 </span>
               </div>
+            ) : (
+              <p className="text-[0.85rem] font-semibold text-gold-300">Available in our stores, not online right now.</p>
             )}
 
             {product.sizes.length > 0 && (
@@ -219,7 +224,7 @@ const ProductDetail = () => {
               onMouseEnter={() => canBuy(product) && hoverCard(addBtnRef.current)}
               onMouseLeave={leaveCard}
             >
-              {product.storeOnly ? (
+              {!canBuy(product) ? (
                 <Button size="lg" className="uppercase" to="/showrooms">
                   <MapPin size={18} strokeWidth={2} />
                   Find in Store
@@ -230,20 +235,13 @@ const ProductDetail = () => {
                 ref={addBtnRef}
                 size="lg"
                 className="uppercase"
-                disabled={!product.inStock}
                 onClick={() => {
                   if (addToCart(product, { quiet: true, onNeedLogin: needLogin })) added(product, imageRef.current);
                 }}
               >
                 <ShoppingBag size={18} strokeWidth={2} />
-                {product.inStock ? (
-                  <>
-                    Add to Cart
-                    <ArrowRight size={18} strokeWidth={2} />
-                  </>
-                ) : (
-                  'Out of Stock'
-                )}
+                Add to Cart
+                <ArrowRight size={18} strokeWidth={2} />
               </Button>
               )}
               <WhatsAppLink
@@ -280,8 +278,8 @@ const ProductDetail = () => {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PROMISES.map(({ Icon, title, body }) => (
+        <div className={`mt-6 grid gap-3 sm:grid-cols-2 ${promises.length > 2 ? 'lg:grid-cols-4' : ''}`}>
+          {promises.map(({ Icon, title, body }) => (
             <FeatureItem key={title} variant="card" Icon={Icon} title={title} body={body} className={`${cardClass('tile')} px-5 py-4`} />
           ))}
         </div>
