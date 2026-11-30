@@ -27,9 +27,11 @@ const ProductRail = ({ eyebrow, title, to, action, products, onQuickView, tone =
         </button>
         <ul
           ref={trackRef}
-          // data-lenis-prevent: let the browser scroll this row sideways itself instead of the smooth scroller.
-          data-lenis-prevent
-          className="-mx-6 flex snap-x snap-mandatory list-none gap-3 overflow-x-auto scroll-px-6 px-6 pt-1 pb-4 [scrollbar-width:none] sm:gap-4"
+          // Sideways gestures are the browser's own (the smooth scroller steps aside); up and down still scroll the
+          // page. Not plain data-lenis-prevent: that, and Lenis's `overscroll-behavior: contain` on these markers,
+          // left the page stuck while the pointer or a finger was on the row (overscroll-y-auto! undoes the latter).
+          data-lenis-prevent-horizontal
+          className="-mx-6 flex snap-x snap-mandatory list-none gap-3 overflow-x-auto overscroll-y-auto! scroll-px-6 px-6 pt-1 pb-4 [scrollbar-width:none] sm:gap-4"
         >
           {products.map((product) => (
             <li
