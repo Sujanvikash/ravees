@@ -261,15 +261,15 @@ const Counter = ({ location, intent, onMenu, onNavigate }) => {
     closeDialog();
   };
 
-  // A saved bill opened to edit (Sales → Edit bill, after its password): its items with their own discounts, its
-  // discount and customer go on the counter, and the prices it was billed at stay (sold). A bill already being rung
-  // up is put on hold (F9) first.
+  // A saved bill opened to edit (Sales → Edit bill, after its password): its items with their own discounts (the
+  // rupees a line took off, as so much off each of its pieces), its discount and customer go on the counter, and the
+  // prices it was billed at stay (sold). A bill already being rung up is put on hold (F9) first.
   const startEdit = (sale, password) => {
     const parked = bill.items.length > 0 && !editing;
     if (parked) setHeld(holdCurrent(held));
     const t = sale.totals;
     bill.edit(
-      sale.lines.map((l) => ({ code: l.code, qty: l.qty, ...(l.off > 0 ? { discount: { kind: 'amount', value: l.off } } : {}) })),
+      sale.lines.map((l) => ({ code: l.code, qty: l.qty, ...(l.off > 0 ? { discount: { kind: 'amount', value: l.off / l.qty } } : {}) })),
       t.discount > 0 ? { kind: t.discountKind ?? 'amount', value: t.discountValue || t.discount } : null,
       {
         saleId: sale.id,

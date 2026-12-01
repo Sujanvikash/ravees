@@ -31,9 +31,14 @@ export const discountOff = (gross, discount, cap = 100) => {
 /** What a saved bill's line came to: price × qty, less the discount on that line alone (`off`, in rupees). */
 export const lineAmount = (line) => line.price * line.qty - (line.off ?? 0);
 
-/** The rupees a manual discount on one line takes off its amount `listed`: any amount (no limit, unlike the whole
- *  bill's), held only to the line itself so it never goes below nothing, to the paisa as the server works it out. */
-export const lineOff = (listed, discount) => Math.round(discountOff(listed, discount) * 100) / 100;
+/** The rupees a manual discount on one line takes off its amount `listed` (its `qty` pieces at their price): a
+ *  percentage of the line, or a flat amount off each piece, so ₹20 off a ₹220 piece bills 2 of them at ₹400. Any
+ *  amount (no limit, unlike the whole bill's), held only to the line itself so it never goes below nothing, to the
+ *  paisa as the server works it out (sales/bill.py line_discount_off). */
+export const lineOff = (listed, qty, discount) => {
+  const perLine = discount?.kind === 'amount' ? { ...discount, value: discount.value * qty } : discount;
+  return Math.round(discountOff(listed, perLine) * 100) / 100;
+};
 
 /** A bill line's product: the catalogue's, or for a line of a bill being edited (`sold`: the line as it was billed)
  *  the price, MRP and GST it was billed at, which an edit keeps (the server does the same). */
@@ -47,8 +52,8 @@ const productFor = (code, sold) => {
  * Bill items ({ code, qty, discount? }) → lines with their product and amounts, plus the totals: MRP total, offer
  * savings, the lines' own discounts (itemDiscount), the selling subtotal (gross), taxable value and GST per rate
  * (split into CGST + SGST), round-off and the amount payable. Items whose code is no longer in the product list are
- * dropped. An item's `discount` ({ kind, value }) comes off that line alone, with no limit but the line's own
- * amount. Then a manual whole-bill `discount` comes off the selling subtotal, held to `cap` percent of it
+ * dropped. An item's `discount` ({ kind, value }) comes off that line alone (rupees off each piece, or a percentage
+ * of the line), with no limit but the line's own amount. Then a manual whole-bill `discount` comes off the selling subtotal, held to `cap` percent of it
  * (capDiscount), and is spread across the GST rates in proportion, so the taxable value and GST drop with it.
  * `sold` (code → the line as billed) keeps the prices of a bill being edited.
  */
@@ -59,7 +64,7 @@ export const buildBill = (items, discount = null, cap = 100, sold = null) => {
     .map((line) => {
       const price = sold?.[line.code] ? sold[line.code].price : priceOf(line.product);
       const listed = price * line.qty;
-      const off = lineOff(listed, line.discount);
+      const off = lineOff(listed, line.qty, line.discount);
       return { ...line, price, listed, off, amount: listed - off, mrpAmount: line.product.mrp * line.qty };
     });
 

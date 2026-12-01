@@ -9,17 +9,24 @@ const stepButton = 'inline-flex size-8 items-center justify-center text-ink-2 ho
 // Phones stack each line (name, then qty and amount); from sm up it is one row of four columns.
 const cols = 'sm:grid sm:grid-cols-[minmax(0,1fr)_auto_7.5rem_2rem] sm:items-center sm:gap-4';
 
-/** "−₹120 (20%)": what a line's own discount takes off. */
-const offLabel = (line) => `−${inr(line.off)}${line.discount?.kind === 'percent' ? ` (${line.discount.value}%)` : ''}`;
+/** "−₹120 (20%)", or "−₹40 (₹20 each)" for rupees off each of several pieces: what a line's own discount takes off. */
+const offLabel = (line) => {
+  const d = line.discount;
+  const note = d?.kind === 'percent' ? `${d.value}%` : d?.kind === 'amount' && line.qty > 1 ? `${inr(line.off / line.qty)} each` : '';
+  return `−${inr(line.off)}${note ? ` (${note})` : ''}`;
+};
+
+/** The discount's value as it is typed: a saved bill's per-piece share may run past the paisa, shown to it. */
+const typed = (discount) => (discount ? String(Math.round(discount.value * 100) / 100) : '');
 
 /**
- * A manual discount on one line alone, opened under it: ₹ off the line (all its pieces together) or % off it, with
- * no limit but the line's own amount. It asks for the discount password first, unless the bill is already
+ * A manual discount on one line alone, opened under it: ₹ off each piece of it or % off the line, with no limit
+ * but the line's own amount. It asks for the discount password first, unless the bill is already
  * `unlocked` (once a bill, for this and the whole-bill discount).
  */
 const LineDiscount = ({ line, unlocked, onUnlock, onDiscount, onDone }) => {
   const [kind, setKind] = useState(line.discount?.kind ?? 'amount');
-  const [text, setText] = useState(line.discount ? String(line.discount.value) : '');
+  const [text, setText] = useState(typed(line.discount));
 
   const apply = (nextKind, nextText) => {
     const value = parseAmount(nextText);
@@ -82,12 +89,12 @@ const LineDiscount = ({ line, unlocked, onUnlock, onDiscount, onDone }) => {
           e.stopPropagation();
           onDone();
         }}
-        placeholder={kind === 'percent' ? 'percent off' : 'rupees off'}
-        aria-label={kind === 'percent' ? `Discount percentage on ${line.product.name}` : `Discount in rupees on ${line.product.name}`}
+        placeholder={kind === 'percent' ? 'percent off' : 'rupees off each'}
+        aria-label={kind === 'percent' ? `Discount percentage on ${line.product.name}` : `Discount in rupees on each ${line.product.name}`}
         className="h-8 w-28 rounded-lg border border-line bg-surface px-2.5 text-[13px] font-medium tabular-nums placeholder:font-normal placeholder:text-ink-3/70 focus:border-evergreen-800/50 focus:shadow-[0_0_0_3px_rgba(23,92,38,0.10)] focus:outline-none"
       />
       <span className="text-xs text-ink-3 tabular-nums">
-        {kind === 'percent' ? `of ${inr(line.listed)}` : `off ${inr(line.listed)} (${line.qty} × ${inr(line.price)})`} · no limit
+        {kind === 'percent' ? `of ${inr(line.listed)}` : `off each piece of ${inr(line.price)}${line.qty > 1 ? ` (${line.qty} pieces)` : ''}`} · no limit
       </span>
       <div className="ml-auto flex items-center gap-1">
         {line.off > 0 && (

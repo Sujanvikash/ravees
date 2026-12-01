@@ -207,6 +207,29 @@ def test_a_discount_on_one_product_has_no_limit_and_a_return_gives_back_what_was
     assert back.json()['creditNote']['amount'] == round(a_price * 0.25)
 
 
+def test_rupees_off_one_product_come_off_each_piece_of_it(client, chennai):
+    a = season_code(client, chennai, 2)
+    plain = client.post('/sales', json=sale([{'code': a, 'qty': 2}]), headers=chennai).json()
+    price = plain['lines'][0]['price']
+
+    # ₹1 off each of the 2 pieces is ₹2 off the line, not ₹1
+    body = sale([{'code': a, 'qty': 2, 'discount': {'kind': 'amount', 'value': 1}}])
+    r = client.post('/sales', json=body, headers=chennai)
+    assert r.status_code == 201, r.text
+    s = r.json()
+    assert s['lines'][0]['off'] == 2 and s['totals']['itemDiscount'] == 2
+    assert s['totals']['payable'] == round(plain['totals']['payable'] - 2)
+
+    # one piece back gives back what it sold for
+    back = client.post(
+        '/returns',
+        json={'id': str(uuid.uuid4()), 'sale_id': s['id'], 'lines': [{'code': a, 'qty': 1}]},
+        headers=chennai,
+    )
+    assert back.status_code == 201, back.text
+    assert back.json()['creditNote']['amount'] == round(price - 1)
+
+
 def edit(client, headers, s, lines, password=EDIT_PASSWORD, method='upi', **payment):
     body = {'password': password, 'lines': lines, **CUSTOMER, 'payment': {'method': method, **payment}}
     return client.put(f'/sales/{s["id"]}', json=body, headers=headers)

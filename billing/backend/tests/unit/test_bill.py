@@ -89,6 +89,18 @@ def test_a_discount_on_one_line_has_no_limit_but_the_line():
     assert whole[0].amount == 0 and bill.totals(whole)['payable'] == 0
 
 
+def test_rupees_off_a_line_come_off_each_piece():
+    # ₹20 off a ₹250 star makes it ₹230 a piece: 2 of them are ₹460, not ₹480
+    two = bill.bill_lines([('STAR', 2)], CATALOGUE, discounts={'STAR': D('amount', 20)})
+    assert (two[0].off, two[0].amount) == (Decimal(40), Decimal(460))
+    assert bill.totals(two)['itemDiscount'] == 40 and bill.totals(two)['payable'] == 460
+    # paise too, and never more than the line
+    odd = bill.bill_lines([('STAR', 3)], CATALOGUE, discounts={'STAR': D('amount', 0.35)})
+    assert odd[0].off == Decimal('1.05')
+    most = bill.bill_lines([('STAR', 3)], CATALOGUE, discounts={'STAR': D('amount', 300)})
+    assert most[0].off == 750 and most[0].amount == 0
+
+
 def test_lines_already_billed_keep_their_price():
     @dataclass
     class Sold:

@@ -58,6 +58,15 @@ def discount_off(gross: Decimal, discount: Discount | None) -> Decimal:
     return off.quantize(PAISA, ROUND_HALF_UP)
 
 
+def line_discount_off(listed: Decimal, qty: int, discount: Discount | None) -> Decimal:
+    """The rupee amount a manual discount on one line takes off it (`listed`: its `qty` pieces at their price), to
+    the paisa: a percentage of the line, or a flat amount off each piece, so ₹20 off a ₹220 piece bills 2 of them
+    at ₹400. Never more than the line itself."""
+    if discount and discount.kind == 'amount' and discount.value > 0:
+        return min(Decimal(str(discount.value)) * qty, listed).quantize(PAISA, ROUND_HALF_UP)
+    return discount_off(listed, discount)
+
+
 @dataclass(frozen=True, slots=True)
 class BillLine:
     code: str
@@ -98,9 +107,10 @@ def bill_lines(
     """(code, qty) pairs → priced lines, in the order given; the same code twice is added together. Raises
     InvalidInput naming any code that isn't in the catalogue.
 
-    `discounts` takes a manual discount off single lines, by code: any amount, held only to the line's own (there
-    is no limit as there is for the whole bill's). `sold` has the lines of a bill being edited, by code: those
-    keep the price, MRP, cost and GST they were billed at, and only the others are priced from the catalogue."""
+    `discounts` takes a manual discount off single lines, by code (a flat amount off each piece, a percentage off
+    the line): any amount, held only to the line's own (there is no limit as there is for the whole bill's).
+    `sold` has the lines of a bill being edited, by code: those keep the price, MRP, cost and GST they were billed
+    at, and only the others are priced from the catalogue."""
     discounts = discounts or {}
     sold = sold or {}
     qty_by_code: dict[str, int] = {}
@@ -120,7 +130,7 @@ def bill_lines(
         else:
             p = products[code]
             line = BillLine(code=p.code, name=p.name, qty=qty, price=price_of(p), mrp=p.mrp, cost=p.cost, gst=p.gst)
-        off = discount_off(line.listed, discounts.get(code))
+        off = line_discount_off(line.listed, qty, discounts.get(code))
         lines.append(replace(line, off=off) if off else line)
     return lines
 
