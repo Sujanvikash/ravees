@@ -36,7 +36,7 @@ const SIANNA = { name: 'SIANNA COLLECTION', phone: '9751665555', gstin: '33AFUPE
 const DETAILS = {
   chennai: {
     ...SIANNA,
-    phone: '73388 20077',
+    phone: '73387 20077',
     address: ['New No. 54, Old No. 18, Casa Major Road,', 'Egmore, Chennai – 600 008', '(Opp. Don Bosco School Gate 3)'],
   },
   palavakkam: {
