@@ -188,7 +188,8 @@ const DeletedBills = ({ deleted, admin, note }) => {
                     {isOpen && (
                       <tr className="border-b border-line-soft bg-mist-2">
                         <td colSpan={admin ? 9 : 8} className="px-4 pt-1 pb-3">
-                          <ul className="ml-8 flex animate-pop flex-col rounded-xl border border-line-soft bg-surface p-2">
+                          {/* fits the table rather than sizing it, as an open bill's items do */}
+                          <ul className="ml-8 flex w-0 min-w-[calc(100%-2rem)] animate-pop flex-col rounded-xl border border-line-soft bg-surface p-2">
                             {s.lines.map((l) => (
                               <li key={l.code} className="flex items-center gap-3 px-2 py-1.5">
                                 <span className="rounded-md bg-mist px-1.5 py-0.5 font-mono text-[11px] text-ink-2">{l.code}</span>
@@ -656,7 +657,9 @@ const Sales = ({ session, intent, onMenu, onNavigate }) => {
                           {isOpen && (
                             <tr className="border-b border-line-soft bg-mist-2">
                               <td colSpan={cols} className="px-4 pt-1 pb-3">
-                                <div className="ml-8 flex animate-pop flex-col gap-2">
+                                {/* w-0 with a full-width minimum: the bill's items fit the table instead of sizing it, so a long
+                                    product name ends in "…" rather than pushing the Amount column out of the box */}
+                                <div className="ml-8 flex w-0 min-w-[calc(100%-2rem)] animate-pop flex-col gap-2">
                                   <ul className="flex flex-col rounded-xl border border-line-soft bg-surface p-2">
                                     {s.lines.map((l) => {
                                       const back = rs.ret?.byCode[l.code] ?? 0;
