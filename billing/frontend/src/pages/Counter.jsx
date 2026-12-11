@@ -28,6 +28,7 @@ import { isValidMobile, isValidName, phoneDigits } from '../lib/customer.js';
 import { inr } from '../lib/money.js';
 import { offlineKey, peekOfflineNo } from '../lib/offline.js';
 import { printReceipt } from '../lib/print.js';
+import { setPaper } from '../lib/paper.js';
 import { newId } from '../lib/uid.js';
 
 const toolButton =
@@ -203,7 +204,10 @@ const Counter = ({ location, intent, onMenu, onNavigate }) => {
       (phoneProblem ? phoneRef : nameRef).current?.focus();
       return;
     }
-    if (exchange && due <= 0) return completeSale({ method: 'upi', print: true }); // the credit covers it all
+    if (exchange && due <= 0) {
+      setPaper('thermal'); // no Collect payment to pick the paper in: the 80mm roll, as on every bill
+      return completeSale({ method: 'upi', print: true }); // the credit covers it all
+    }
     setDialog('pay');
   };
   const openHeld = () => held.length && setDialog('held');

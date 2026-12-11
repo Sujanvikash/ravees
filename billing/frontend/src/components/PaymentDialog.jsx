@@ -4,6 +4,7 @@ import { useStore } from '../context/StoreContext.jsx';
 import { countLabel } from '../lib/bill.js';
 import { customerLabel, isValidMobile, isValidName } from '../lib/customer.js';
 import { inr, parseAmount } from '../lib/money.js';
+import { setPaper } from '../lib/paper.js';
 import Dialog from './Dialog.jsx';
 import Kbd from './Kbd.jsx';
 import { usePaymentEntry } from '../hooks/usePaymentEntry.js';
@@ -22,6 +23,7 @@ const PaymentDialog = ({ bill, billNo, upiId, method, onMethod, phone, name, onB
   const { showGst, composition } = useStore().settings;
   const gst = showGst && !composition; // a composition dealer's bill shows no GST
   const [print, setPrint] = useState(true);
+  const [paper, setPaperChoice] = useState('thermal'); // every bill starts on the 80mm roll
   const [onCredit, setOnCredit] = useState(false);
   const [nowText, setNowText] = useState('');
 
@@ -41,6 +43,7 @@ const PaymentDialog = ({ bill, billNo, upiId, method, onMethod, phone, name, onB
   const submit = (e) => {
     e.preventDefault();
     if (!valid) return;
+    setPaper(paper);
     onComplete({ ...entry.details(), later: onCredit ? later : 0, print });
   };
 
@@ -120,10 +123,30 @@ const PaymentDialog = ({ bill, billNo, upiId, method, onMethod, phone, name, onB
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-soft bg-mist-2 px-6 py-4">
-          <Switch checked={print} onChange={setPrint}>
-            Print receipt
-          </Switch>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Switch checked={print} onChange={setPrint}>
+              Print receipt
+            </Switch>
+            {print && (
+              <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[12px]" role="group" aria-label="Bill paper">
+                {[
+                  ['thermal', '80mm'],
+                  ['a4', 'A4'],
+                ].map(([id, text]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={paper === id}
+                    onClick={() => setPaperChoice(id)}
+                    className={`rounded-md px-2.5 py-1 font-medium ${paper === id ? 'bg-evergreen-800 text-white' : 'text-ink-3 hover:bg-mist hover:text-ink'}`}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
               onClick={onBack}

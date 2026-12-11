@@ -125,7 +125,7 @@ A bill, return or import carries an id made at the counter, so if the connection
 - **Customer:** a mobile number and a name are required on every bill.
 - **Older seasons:** every product in the list can be billed, whatever its season. Leftover stock from earlier years scans and bills as usual; the note just says it is from an earlier season.
 - **Not in the list:** when a scanned barcode or typed name finds nothing, the scan box offers **Add as new product**. The New product screen opens with the barcode (or name) already filled in. Once saved, the product goes onto the bill, and its barcode scans from then on.
-- **Printing:** only the 80mm receipt prints. Set the thermal printer as the default and turn off headers and footers in the print dialog; `--kiosk-printing` skips the dialog.
+- **Printing:** only the receipt prints. Every bill prints on the 80mm roll unless **A4** is picked beside **Print receipt** in Collect payment, for that bill only (nothing is remembered, so a counter never stays on A4). Set the thermal printer as the default and turn off headers and footers in the print dialog; `--kiosk-printing` skips the dialog.
 - **Menu:** **Collapse** shrinks it to icons (remembered per computer). On small screens it opens from the ☰ button.
 
 ## Code map
